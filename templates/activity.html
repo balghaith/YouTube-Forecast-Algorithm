@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block title %}Activity — YT Forecast{% endblock %}
+
+{% block crumb %}<nav class="trail"><a class="trail-mark" href="/" aria-label="Home"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg></a><span class="trail-sep">/</span><span class="trail-here"><span class="trail-name">Activity</span></span></nav>{% endblock %}
+
+{% block content %}
+  <div class="activity-wrap">
+    <h1 class="activity-title-main">Activity</h1>
+    <div class="activity-layout">
+      <nav class="activity-filters" id="activity-filters" aria-label="Filter activity"></nav>
+      <div class="activity-feed" id="activity-feed"></div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block head %}
+<style>
+  .activity-wrap {
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1386px, calc(100vw - 100px));
+  }
+  .activity-title-main {
+    margin: 36px 0 28px;
+    font-size: 30px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .activity-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 48px;
+  }
+  .activity-filters {
+    position: sticky;
+    top: 92px;
+    flex: 0 0 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .activity-filter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 14.5px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .activity-filter:hover {
+    color: var(--text);
+  }
+  .activity-filter.on {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+  .activity-filter span {
+    font-size: 12.5px;
+    color: var(--text-faint);
+  }
+  .activity-feed {
+    flex: 1;
+    min-width: 0;
+  }
+  .activity-group {
+    margin-bottom: 18px;
+  }
+  .activity-day {
+    position: sticky;
+    top: 64px;
+    z-index: 5;
+    margin: 0;
+    padding: 14px 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: transparent;
+    transition: background 0.2s ease;
+  }
+  .activity-day.stuck {
+    background: rgba(15, 15, 15, 0.88);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .activity-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 6px;
+    color: var(--text);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    animation: activity-drop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 16ms);
+  }
+  .activity-item:hover {
+    background: rgba(255, 255, 255, 0.035);
+    text-decoration: none;
+  }
+  .activity-item.fresh::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 50%;
+    background: var(--accent-bright);
+  }
+  @keyframes activity-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .activity-big {
+    flex: 0 0 110px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1.05;
+    color: #fff;
+  }
+  .activity-big small {
+    display: block;
+    margin-top: 2px;
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .activity-big.upload {
+    color: var(--accent-bright);
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .activity-thumb {
+    position: relative;
+    width: 64px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .activity-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--panel-raised);
+  }
+  .activity-badge {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #120c0e;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .activity-badge.upload {
+    background: var(--accent-bright);
+    color: #1a0508;
+  }
+  .activity-badge.milestone {
+    background: var(--actual);
+    color: #06140e;
+  }
+  .activity-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .activity-title {
+    margin: 0;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .activity-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+  .activity-time {
+    flex: 0 0 auto;
+    font-size: 12.5px;
+    color: var(--text-faint);
+  }
+  .activity-empty {
+    padding: 50px 0;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .activity-item {
+      animation: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .activity-layout {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .activity-filters {
+      position: static;
+      flex-direction: row;
+      flex-wrap: wrap;
+      flex-basis: auto;
+    }
+    .activity-big {
+      flex-basis: 70px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const feedEl = document.getElementById("activity-feed");
+    const filtersEl = document.getElementById("activity-filters");
+    const SEEN_KEY = "ytf_activity_seen";
+    const TZ = "America/Los_Angeles";
+    const FILTERS = [
+      { key: "all", label: "All" },
+      { key: "upload", label: "New videos" },
+      { key: "views", label: "Views" },
+      { key: "likes", label: "Likes" },
+      { key: "comments", label: "Comments" }
+    ];
+    let events = [];
+    let active = "all";
+    let freshSince = 0;
+
+    const readSeen = () => {
+      try {
+        return Number(localStorage.getItem(SEEN_KEY)) || (Date.now() - 86400000);
+      } catch (err) {
+        return Date.now() - 86400000;
+      }
+    };
+    const writeSeen = value => {
+      try {
+        localStorage.setItem(SEEN_KEY, String(value));
+      } catch (err) {
+        return;
+      }
+    };
+    const esc = value => String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+    const ago = ms => {
+      const minutes = Math.floor(ms / 60000);
+      if (minutes < 1) return "just now";
+      if (minutes < 60) return minutes + " min ago";
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return hours + " hour" + (hours === 1 ? "" : "s") + " ago";
+      const days = Math.floor(hours / 24);
+      return days + " day" + (days === 1 ? "" : "s") + " ago";
+    };
+    const dayKey = date => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    const kindOf = event => event.kind === "upload" ? "upload" : String(event.label || "").split(" ").pop();
+
+    const uploadIcon = '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>';
+    const starIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.8l1.8-7.3L1.5 9.6 9 9z"/></svg>';
+
+    const renderFilters = () => {
+      filtersEl.innerHTML = FILTERS.map(f => {
+        const count = f.key === "all" ? events.length : events.filter(e => kindOf(e) === f.key).length;
+        return '<button type="button" class="activity-filter' + (f.key === active ? " on" : "") + '" data-key="' + f.key + '">' + f.label + "<span>" + count + "</span></button>";
+      }).join("");
+    };
+
+    const itemHtml = (event, index) => {
+      const date = new Date(event.ts);
+      const fresh = date.getTime() > freshSince ? " fresh" : "";
+      const isMilestone = event.kind === "milestone";
+      const parts = isMilestone ? String(event.label || "").split(" ") : [];
+      const big = isMilestone
+        ? '<div class="activity-big">' + esc(parts[0]) + "<small>" + esc(parts.slice(1).join(" ")) + "</small></div>"
+        : '<div class="activity-big upload">New<small>video</small></div>';
+      return '<a class="activity-item' + fresh + '" style="--i:' + Math.min(index, 8) + '" href="/forecast/' + encodeURIComponent(event.video_id) + '">'
+        + big
+        + '<div class="activity-thumb"><img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/' + encodeURIComponent(event.video_id) + '/mqdefault.jpg" alt="">'
+        + '<span class="activity-badge ' + (isMilestone ? "milestone" : "upload") + '">' + (isMilestone ? starIcon : uploadIcon) + "</span></div>"
+        + '<div class="activity-text"><p class="activity-title">' + esc(event.title) + "</p>"
+        + '<p class="activity-sub">' + esc(event.channel_title) + "</p></div>"
+        + '<span class="activity-time">' + ago(Date.now() - date.getTime()) + "</span></a>";
+    };
+
+    const renderFeed = () => {
+      const list = active === "all" ? events : events.filter(e => kindOf(e) === active);
+      if (!list.length) {
+        feedEl.innerHTML = '<div class="activity-empty">No activity yet. New uploads and milestones show up here.</div>';
+        return;
+      }
+      const today = dayKey(new Date());
+      const groups = [
+        { label: "Today", items: list.filter(e => dayKey(new Date(e.ts)) === today) },
+        { label: "Earlier", items: list.filter(e => dayKey(new Date(e.ts)) !== today) }
+      ];
+      let index = 0;
+      feedEl.innerHTML = groups.filter(g => g.items.length).map(g =>
+        '<section class="activity-group"><div class="activity-day">' + g.label + "</div>"
+        + g.items.map(e => itemHtml(e, index++)).join("") + "</section>"
+      ).join("");
+      updateStuck();
+    };
+
+    let stuckQueued = false;
+    const updateStuck = () => {
+      stuckQueued = false;
+      feedEl.querySelectorAll(".activity-day").forEach(label => {
+        const group = label.parentElement.getBoundingClientRect();
+        const top = label.getBoundingClientRect().top;
+        label.classList.toggle("stuck", top <= 65 && group.bottom > 110);
+      });
+    };
+    window.addEventListener("scroll", () => {
+      if (!stuckQueued) {
+        stuckQueued = true;
+        requestAnimationFrame(updateStuck);
+      }
+    }, { passive: true });
+
+    filtersEl.addEventListener("click", event => {
+      const btn = event.target.closest(".activity-filter");
+      if (!btn) return;
+      active = btn.dataset.key;
+      renderFilters();
+      const feedTop = feedEl.getBoundingClientRect().top;
+      if (feedTop < 70) window.scrollTo(0, window.scrollY + feedTop - 70);
+      renderFeed();
+    });
+
+    const load = async () => {
+      try {
+        const res = await fetch("/api/activity");
+        const data = await res.json();
+        events = data.events || [];
+      } catch (err) {
+        events = [];
+      }
+      renderFilters();
+      renderFeed();
+    };
+
+    freshSince = readSeen();
+    writeSeen(Date.now());
+    load();
+  })();
+</script>
+{% endblock %}
