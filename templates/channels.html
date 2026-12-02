@@ -543,7 +543,7 @@
       {% for c in channels %}
         <a class="ch-card" href="/channel/{{ c.channel_id }}">
           {% if c.thumbnail %}
-            <img class="ch-card-avatar" src="{{ c.thumbnail }}" alt="">
+            <img class="ch-card-avatar" src="{{ c.thumbnail }}" alt="" referrerpolicy="no-referrer">
           {% else %}
             <div class="ch-card-avatar placeholder">{{ c.title[:1]|upper }}</div>
           {% endif %}
@@ -610,6 +610,7 @@
       let node;
       if (img) {
         node = document.createElement("img");
+        node.referrerPolicy = "no-referrer";
         node.src = img.src;
         node.alt = "";
       } else {
@@ -703,7 +704,7 @@
         resultsEl.innerHTML = data.results.map(ch => {
           const subs = ch.subscriber_count !== null && ch.subscriber_count !== undefined ? formatSubs(ch.subscriber_count) + " subscribers" : "";
           return `<div class="add-row">
-            <img src="${esc(ch.thumbnail)}" alt="">
+            <img src="${esc(ch.thumbnail)}" alt="" referrerpolicy="no-referrer">
             <div class="add-row-info">
               <div class="add-row-title">${esc(ch.title)}</div>
               <div class="add-row-sub">${esc(subs)}</div>
@@ -722,7 +723,7 @@
       card.className = "ch-card hold";
       card.href = `/channel/${encodeURIComponent(id)}`;
       card.innerHTML = `
-        <img class="ch-card-avatar" src="${esc(thumb)}" alt="">
+        <img class="ch-card-avatar" src="${esc(thumb)}" alt="" referrerpolicy="no-referrer">
         <p class="ch-card-name">${esc(title)}</p>
         <p class="ch-card-count zero">0</p>
         <p class="ch-card-label">videos tracked</p>
